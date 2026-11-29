@@ -496,7 +496,7 @@ hr {
 <!-- 5) قسم لوحة تحكم المشرف: إدارة المنتجات والأسعار + الحسابات المسجلة -->
 <section id="adminPanel" class="hidden">
     <h1>لوحة تحكم المشرف — ماتشلي 🛡️</h1>
-    <p class="subtitle">إدارة المنتجات والأسعار والإضافات والحسابات المسجلة (محفوظة تلقائياً)</p>
+    <p class="subtitle">إدارة المنتجات والأسعار والإضافات والحسابات المسجلة (محفوظة في قاعدة البيانات)</p>
 
     <!-- نموذج إضافة منتج جديد -->
     <h3>إضافة منتج جديد</h3>
@@ -573,14 +573,18 @@ hr {
     <div id="adminUsersList"></div>
 
     <hr>
-    <button type="button" class="secondary" onclick="resetStoreData()">استعادة المنتجات والبيانات الافتراضية</button>
     <button type="button" class="danger" onclick="logout()">تسجيل الخروج من لوحة المشرف</button>
 </section>
 
 </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://gacpulbkaaxpaxyuzucx.supabase.co";
+const SUPABASE_KEY = "sb_publishable__UCs3utGIsLYjIyrBsYtJA_4WhKUDeN";
+const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 const STORAGE_KEYS = {
     PRODUCTS: "matchli_products_v1",
     USERS: "matchli_users_v1",
@@ -608,94 +612,8 @@ let selectedCategoryId = "all";
 let selectedSortId = "recommended";
 let selectedProductId = null;
 
-// المنتجات الافتراضية
-const defaultProducts = [
-    {
-        id: 1,
-        name: "آيس ماتشا لاتيه",
-        categoryId: "drinks",
-        description: "ماتشا يابانية فاخرة مخفوقة مع ثلج وحليب بارد منعش.",
-        price: 22,
-        stock: 25,
-        rating: 4.9,
-        sales: 145,
-        recommended: true,
-        image: "",
-        icon: "🧊",
-        addons: [
-            { label: "حليب شوفان", price: 4 },
-            { label: "حليب جوز الهند", price: 4 },
-            { label: "سيروب فانيلا", price: 3 }
-        ]
-    },
-    {
-        id: 2,
-        name: "ماتشا فرابيه كريمي",
-        categoryId: "drinks",
-        description: "مشروب ماتشا مثلج ومخفوق بقوام غني ولمسة فانيلا.",
-        price: 25,
-        stock: 18,
-        rating: 4.7,
-        sales: 98,
-        recommended: false,
-        image: "",
-        icon: "🥤",
-        addons: [
-            { label: "كريمة مخفوقة", price: 3 },
-            { label: "جرعة ماتشا إضافية", price: 5 }
-        ]
-    },
-    {
-        id: 3,
-        name: "تشيز كيك الماتشا",
-        categoryId: "desserts",
-        description: "طبقة تشيز كيك ناعمة بنكهة الماتشا مع قاعدة بسكويت مقرمشة.",
-        price: 26,
-        stock: 10,
-        rating: 4.8,
-        sales: 112,
-        recommended: true,
-        image: "",
-        icon: "🍰",
-        addons: [
-            { label: "رشة ماتشا إضافية", price: 2 },
-            { label: "صوص شوكولاتة بيضاء", price: 3 }
-        ]
-    },
-    {
-        id: 4,
-        name: "مضرب خيزران يدوي (تشاسين)",
-        categoryId: "tools",
-        description: "مضرب خيزران تقليدي لتحضير رغوة ماتشا ناعمة ومتجانسة.",
-        price: 45,
-        stock: 15,
-        rating: 4.6,
-        sales: 64,
-        recommended: false,
-        image: "",
-        icon: "🎋",
-        addons: [
-            { label: "حامل مضرب سيراميك", price: 25 }
-        ]
-    },
-    {
-        id: 5,
-        name: "بوكس ماتشلي المتكامل",
-        categoryId: "sets",
-        description: "مجموعة متكاملة تضم علبة ماتشا احتفالية، وعاء خفق، ومضرب خيزران.",
-        price: 165,
-        stock: 8,
-        rating: 5.0,
-        sales: 83,
-        recommended: true,
-        image: "",
-        icon: "🎁",
-        addons: [
-            { label: "بطاقة إهداء خاصة", price: 5 },
-            { label: "تغليف هدايا فاخر", price: 12 }
-        ]
-    }
-];
+// بدون منتجات افتراضية ثابتة ليبدأ المتجر بما تضيفينه من لوحة الإدارة
+const defaultProducts = [];
 
 // حساب المشرف الافتراضي
 const defaultUsers = [
@@ -730,7 +648,6 @@ function saveState() {
             localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         }
     } catch (err) {
-        // في حال كانت صورة مرفوعة كبيرة جداً وتجاوزت حد التخزين المحلي
         try {
             const lightweightProducts = products.map(p =>
                 p.image && p.image.startsWith("data:") ? { ...p, image: "" } : p
@@ -738,6 +655,52 @@ function saveState() {
             localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(lightweightProducts));
             localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
         } catch (_) {}
+    }
+}
+
+function mapRowToProduct(row) {
+    return {
+        id: row.id,
+        name: row.name,
+        categoryId: row.category_id,
+        description: row.description,
+        price: Number(row.price ?? 0),
+        stock: Number(row.stock ?? 0),
+        rating: Number(row.rating ?? 4.8),
+        sales: Number(row.sales ?? 0),
+        recommended: Boolean(row.recommended),
+        image: row.image || "",
+        icon: row.icon || "🍵",
+        addons: Array.isArray(row.addons) ? row.addons : []
+    };
+}
+
+async function fetchProductsFromCloud() {
+    if (!db) return;
+    try {
+        const { data, error } = await db
+            .from("products")
+            .select("*")
+            .order("id", { ascending: true });
+
+        if (!error && Array.isArray(data)) {
+            products = data.map(mapRowToProduct);
+            saveState();
+            renderProductsGrid();
+            if (!adminPanel.classList.contains("hidden") && currentUser && currentUser.role === "admin") {
+                renderAdminProducts();
+            }
+            if (selectedProductId) {
+                const exists = products.some(p => p.id === selectedProductId);
+                if (exists) {
+                    openProductDetails(selectedProductId);
+                } else {
+                    closeProductDetails();
+                }
+            }
+        }
+    } catch (err) {
+        console.error("تعذر جلب المنتجات من Supabase:", err);
     }
 }
 
@@ -749,20 +712,6 @@ if (!users.some(u => u.email === "admin@matcha.sa")) {
 
 const savedEmail = loadFromStorage(STORAGE_KEYS.CURRENT_USER, null);
 let currentUser = savedEmail ? users.find(u => u.email === savedEmail) || null : null;
-
-function resetStoreData() {
-    if (!confirm("هل تريدين استعادة المنتجات والحسابات الافتراضية؟ سيتم حذف المنتجات المضافة يدوياً.")) {
-        return;
-    }
-    products = JSON.parse(JSON.stringify(defaultProducts));
-    users = JSON.parse(JSON.stringify(defaultUsers));
-    currentUser = users[0];
-    saveState();
-    renderAdminProducts();
-    renderAdminUsers();
-    renderProductsGrid();
-    alert("تمت استعادة البيانات الافتراضية بنجاح.");
-}
 
 function toggleSidebar() {
     sidebar.classList.toggle("hidden");
@@ -829,6 +778,7 @@ function showStore(categoryFilter) {
 
     renderSortBar();
     renderProductsGrid();
+    fetchProductsFromCloud();
 
     if (selectedProductId) {
         const exists = products.some(p => p.id === selectedProductId);
@@ -879,6 +829,7 @@ function showAdminPanel() {
     populateCategorySelects();
     renderAdminProducts();
     renderAdminUsers();
+    fetchProductsFromCloud();
 }
 
 // عرض أزرار الفرز والترتيب في واجهة المتجر
@@ -941,7 +892,7 @@ function renderProductsGrid() {
     const displayed = getFilteredAndSortedProducts();
 
     if (displayed.length === 0) {
-        productsGrid.innerHTML = `<p class="subtitle">لا توجد منتجات في هذا القسم حالياً.</p>`;
+        productsGrid.innerHTML = `<p class="subtitle">لا توجد منتجات مضافة حالياً. يمكنكِ إضافة منتجاتكِ من حساب المشرف.</p>`;
         return;
     }
 
@@ -1082,7 +1033,7 @@ function populateCategorySelects() {
     newProdCategory.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
 }
 
-// إضافة منتج جديد من لوحة الإدارة وحفظه تلقائياً في localStorage
+// إضافة منتج جديد وحفظه في Supabase
 addProductForm.onsubmit = async function(e) {
     e.preventDefault();
     if (!currentUser || currentUser.role !== "admin") {
@@ -1116,11 +1067,9 @@ addProductForm.onsubmit = async function(e) {
         imageSrc = await readFileAsDataUrl(file);
     }
 
-    const nextId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
-    products.push({
-        id: nextId,
+    const newProductPayload = {
         name,
-        categoryId,
+        category_id: categoryId,
         description,
         price: Number(priceVal),
         stock: Math.floor(Number(stockVal)),
@@ -1130,7 +1079,24 @@ addProductForm.onsubmit = async function(e) {
         image: imageSrc,
         icon,
         addons
-    });
+    };
+
+    if (db) {
+        const { data, error } = await db
+            .from("products")
+            .insert([newProductPayload])
+            .select()
+            .single();
+
+        if (error) {
+            adminProductMessage.textContent = "تعذر حفظ المنتج في قاعدة البيانات: " + error.message;
+            return;
+        }
+        products.push(mapRowToProduct(data));
+    } else {
+        const nextId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+        products.push({ id: nextId, ...mapRowToProduct(newProductPayload) });
+    }
 
     saveState();
     adminProductMessage.textContent = "";
@@ -1140,13 +1106,18 @@ addProductForm.onsubmit = async function(e) {
     newProdSales.value = "10";
     renderAdminProducts();
     renderProductsGrid();
-    alert("تمت إضافة المنتج وحفظه تلقائياً حتى بعد تحديث الصفحة.");
+    alert("تمت إضافة المنتج وحفظه في قاعدة البيانات ليظهر في جميع الأجهزة.");
 };
 
 // عرض وتعديل وحذف المنتجات والأسعار في لوحة المشرف
 function renderAdminProducts() {
     if (!currentUser || currentUser.role !== "admin") return;
     adminProductsList.innerHTML = "";
+
+    if (products.length === 0) {
+        adminProductsList.innerHTML = `<p class="subtitle">لا توجد منتجات حالياً.</p>`;
+        return;
+    }
 
     products.forEach((prod, idx) => {
         const card = document.createElement("div");
@@ -1248,16 +1219,31 @@ function renderAdminProducts() {
                 updatedImg = newImgUrl;
             }
 
-            prod.name = newName;
-            prod.categoryId = newCat;
-            prod.description = newDesc;
-            prod.price = Number(newPrice);
-            prod.stock = Math.floor(Number(newStock));
-            prod.rating = isValidNonNegativeNumber(newRating) ? Math.min(5, Number(newRating)) : prod.rating;
-            prod.sales = isValidNonNegativeNumber(newSales) ? Math.floor(Number(newSales)) : prod.sales;
-            prod.recommended = newRec;
-            prod.image = updatedImg;
-            prod.addons = newAddons;
+            const updatedFields = {
+                name: newName,
+                category_id: newCat,
+                description: newDesc,
+                price: Number(newPrice),
+                stock: Math.floor(Number(newStock)),
+                rating: isValidNonNegativeNumber(newRating) ? Math.min(5, Number(newRating)) : prod.rating,
+                sales: isValidNonNegativeNumber(newSales) ? Math.floor(Number(newSales)) : prod.sales,
+                recommended: newRec,
+                image: updatedImg,
+                addons: newAddons
+            };
+
+            if (db) {
+                const { error } = await db
+                    .from("products")
+                    .update(updatedFields)
+                    .eq("id", prod.id);
+                if (error) {
+                    alert("تعذر تحديث المنتج في قاعدة البيانات: " + error.message);
+                    return;
+                }
+            }
+
+            Object.assign(prod, mapRowToProduct({ id: prod.id, icon: prod.icon, ...updatedFields }));
 
             saveState();
             renderAdminProducts();
@@ -1265,17 +1251,27 @@ function renderAdminProducts() {
             if (selectedProductId === prod.id) {
                 openProductDetails(prod.id);
             }
-            alert("تم تحديث بيانات المنتج وسعره وحفظها تلقائياً.");
+            alert("تم تحديث بيانات المنتج وسعره وحفظها في قاعدة البيانات.");
         };
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "danger";
         delBtn.textContent = "حذف المنتج";
-        delBtn.onclick = () => {
+        delBtn.onclick = async () => {
             if (!currentUser || currentUser.role !== "admin") {
                 alert("صلاحية المشرف مطلوبة.");
                 return;
+            }
+            if (db) {
+                const { error } = await db
+                    .from("products")
+                    .delete()
+                    .eq("id", prod.id);
+                if (error) {
+                    alert("تعذر حذف المنتج من قاعدة البيانات: " + error.message);
+                    return;
+                }
             }
             products.splice(idx, 1);
             saveState();
@@ -1504,7 +1500,7 @@ function logout() {
     showLogin();
 }
 
-// بدء العرض بواجهة متجر ماتشلي
+// بدء العرض بواجهة متجر ماتشلي ومزامنة المنتجات من Supabase
 showStore("all");
 </script>
 </body>
