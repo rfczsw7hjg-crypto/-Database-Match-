@@ -16,7 +16,6 @@ body {
     min-height: 100vh;
 }
 
-/* الشريط العلوي مع شعار ماتشلي وزر القائمة الجانبية */
 .topbar {
     position: sticky;
     top: 0;
@@ -71,7 +70,6 @@ body {
     border-radius: 20px;
 }
 
-/* القائمة الجانبية */
 .drawer-backdrop {
     position: fixed;
     inset: 0;
@@ -234,7 +232,6 @@ hr {
     margin-top: 10px;
 }
 
-/* أزرار الفرز والترتيب في واجهة المتجر */
 .category-bar {
     display: flex;
     flex-wrap: wrap;
@@ -360,7 +357,6 @@ hr {
 
 <body>
 
-<!-- شريط علوي ثابت مع زر القائمة الجانبية وشعار ماتشلي -->
 <header class="topbar">
     <div class="brand-group">
         <button type="button" class="menu-btn" onclick="toggleSidebar()" aria-label="القائمة الجانبية">☰</button>
@@ -372,10 +368,8 @@ hr {
     </div>
 </header>
 
-<!-- طبقة إغلاق القائمة الجانبية -->
 <div id="drawerBackdrop" class="drawer-backdrop hidden" onclick="toggleSidebar()"></div>
 
-<!-- القائمة الجانبية بالتصنيفات المطلوبة -->
 <aside id="sidebar" class="sidebar hidden">
     <h3>قائمة ماتشلي </h3>
     <button type="button" class="nav-item" id="menu-all" onclick="navigateFromMenu('all')">جميع المنتجات</button>
@@ -389,23 +383,16 @@ hr {
 <div class="page-wrap">
 <div id="mainContainer" class="container wide">
 
-<!-- 1) واجهة عرض المنتجات والأسعار -->
 <section id="storeSection">
     <h1 id="storeHeading"> منتجات ماتشلي </h1>
     <p class="subtitle">منتجات مستوحاة من تقاليد ماتشا اليابان
     لتجربة حقيقية لا تُنسى 🍀</p>
 
-    <!-- أزرار الفرز والترتيب في واجهة المتجر -->
     <div id="sortFilterBar" class="category-bar"></div>
-
-    <!-- شبكة المنتجات -->
     <div id="productsGrid" class="products-grid"></div>
-
-    <!-- تفاصيل المنتج واختيار الإضافات -->
     <div id="productDetailsPanel" class="detail-box hidden"></div>
 </section>
 
-<!-- 2) قسم تسجيل الدخول -->
 <section id="login" class="hidden">
     <h1>مرحباً بعودتك 🌸</h1>
     <p class="subtitle">سجل الدخول للوصول إلى حسابك في ماتشلي</p>
@@ -424,7 +411,6 @@ hr {
     <p id="loginMessage" class="message"></p>
 </section>
 
-<!-- 3) قسم إنشاء حساب -->
 <section id="register" class="hidden">
     <h1>إنشاء حساب جديد 💗</h1>
     <p class="subtitle">أدخل بياناتك لإنشاء حسابك</p>
@@ -452,7 +438,6 @@ hr {
     <p id="registerMessage" class="message"></p>
 </section>
 
-<!-- 4) قسم الملف الشخصي للعميل -->
 <section id="profile" class="hidden">
     <h1>الملف الشخصي 💚</h1>
     <p class="subtitle">إدارة بيانات حسابك وعناوين التوصيل</p>
@@ -493,12 +478,10 @@ hr {
     <button type="button" class="danger" onclick="logout()">تسجيل الخروج</button>
 </section>
 
-<!-- 5) قسم لوحة تحكم المشرف: إدارة المنتجات والأسعار + الحسابات المسجلة -->
 <section id="adminPanel" class="hidden">
     <h1>لوحة تحكم المشرف — ماتشلي 🛡️</h1>
     <p class="subtitle">إدارة المنتجات والأسعار والإضافات والحسابات المسجلة (محفوظة في قاعدة البيانات)</p>
 
-    <!-- نموذج إضافة منتج جديد -->
     <h3>إضافة منتج جديد</h3>
     <form id="addProductForm">
         <div class="two-col">
@@ -591,7 +574,6 @@ const STORAGE_KEYS = {
     CURRENT_USER: "matchli_current_user_v1"
 };
 
-// أقسام القائمة الجانبية
 let categories = [
     { id: "drinks", name: "مشروبات ماتشلي" },
     { id: "desserts", name: "حلويات" },
@@ -599,7 +581,6 @@ let categories = [
     { id: "sets", name: "المجموعات" }
 ];
 
-// خيارات الفرز في واجهة المتجر
 let sortOptions = [
     { id: "recommended", name: "مقترحاتنا" },
     { id: "bestselling", name: "الأكثر مبيعاً" },
@@ -612,10 +593,8 @@ let selectedCategoryId = "all";
 let selectedSortId = "recommended";
 let selectedProductId = null;
 
-// بدون منتجات افتراضية ثابتة ليبدأ المتجر بما تضيفينه من لوحة الإدارة
 const defaultProducts = [];
 
-// حساب المشرف الافتراضي
 const defaultUsers = [
     {
         name: "المشرف العام",
@@ -832,7 +811,6 @@ function showAdminPanel() {
     fetchProductsFromCloud();
 }
 
-// عرض أزرار الفرز والترتيب في واجهة المتجر
 function renderSortBar() {
     sortFilterBar.innerHTML = "";
 
@@ -862,7 +840,6 @@ function renderProductVisual(product) {
     return `<span>${product.icon || "🍵"}</span>`;
 }
 
-// تطبيق الفلترة حسب القسم ثم الفرز حسب الزر المختار
 function getFilteredAndSortedProducts() {
     let list = selectedCategoryId === "all"
         ? [...products]
@@ -886,7 +863,6 @@ function getFilteredAndSortedProducts() {
     }
 }
 
-// عرض بطاقات المنتجات والأسعار
 function renderProductsGrid() {
     productsGrid.innerHTML = "";
     const displayed = getFilteredAndSortedProducts();
@@ -930,7 +906,6 @@ function renderProductsGrid() {
     });
 }
 
-// عرض تفاصيل المنتج واختيار الإضافات وحساب السعر الإجمالي
 function openProductDetails(productId) {
     const prod = products.find(p => p.id === productId);
     if (!prod) return;
@@ -1033,7 +1008,6 @@ function populateCategorySelects() {
     newProdCategory.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
 }
 
-// إضافة منتج جديد وحفظه في Supabase
 addProductForm.onsubmit = async function(e) {
     e.preventDefault();
     if (!currentUser || currentUser.role !== "admin") {
@@ -1081,23 +1055,23 @@ addProductForm.onsubmit = async function(e) {
         addons
     };
 
-    if (db) {
-        const { data, error } = await db
-            .from("products")
-            .insert([newProductPayload])
-            .select()
-            .single();
-
-        if (error) {
-            adminProductMessage.textContent = "تعذر حفظ المنتج في قاعدة البيانات: " + error.message;
-            return;
-        }
-        products.push(mapRowToProduct(data));
-    } else {
-        const nextId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
-        products.push({ id: nextId, ...mapRowToProduct(newProductPayload) });
+    if (!db) {
+        adminProductMessage.textContent = "لم يتم تهيئة اتصال Supabase.";
+        return;
     }
 
+    const { data, error } = await db
+        .from("products")
+        .insert([newProductPayload])
+        .select()
+        .single();
+
+    if (error) {
+        adminProductMessage.textContent = "سبب الفشل في Supabase: " + error.message;
+        return;
+    }
+
+    products.push(mapRowToProduct(data));
     saveState();
     adminProductMessage.textContent = "";
     this.reset();
@@ -1106,10 +1080,9 @@ addProductForm.onsubmit = async function(e) {
     newProdSales.value = "10";
     renderAdminProducts();
     renderProductsGrid();
-    alert("تمت إضافة المنتج وحفظه في قاعدة البيانات ليظهر في جميع الأجهزة.");
+    alert("تمت إضافة المنتج وحفظه في قاعدة البيانات بنجاح.");
 };
 
-// عرض وتعديل وحذف المنتجات والأسعار في لوحة المشرف
 function renderAdminProducts() {
     if (!currentUser || currentUser.role !== "admin") return;
     adminProductsList.innerHTML = "";
@@ -1232,15 +1205,19 @@ function renderAdminProducts() {
                 addons: newAddons
             };
 
-            if (db) {
-                const { error } = await db
-                    .from("products")
-                    .update(updatedFields)
-                    .eq("id", prod.id);
-                if (error) {
-                    alert("تعذر تحديث المنتج في قاعدة البيانات: " + error.message);
-                    return;
-                }
+            if (!db) {
+                alert("لم يتم تهيئة اتصال Supabase.");
+                return;
+            }
+
+            const { error } = await db
+                .from("products")
+                .update(updatedFields)
+                .eq("id", prod.id);
+
+            if (error) {
+                alert("سبب الفشل في Supabase: " + error.message);
+                return;
             }
 
             Object.assign(prod, mapRowToProduct({ id: prod.id, icon: prod.icon, ...updatedFields }));
@@ -1263,16 +1240,20 @@ function renderAdminProducts() {
                 alert("صلاحية المشرف مطلوبة.");
                 return;
             }
-            if (db) {
-                const { error } = await db
-                    .from("products")
-                    .delete()
-                    .eq("id", prod.id);
-                if (error) {
-                    alert("تعذر حذف المنتج من قاعدة البيانات: " + error.message);
-                    return;
-                }
+            if (!db) {
+                alert("لم يتم تهيئة اتصال Supabase.");
+                return;
             }
+            const { error } = await db
+                .from("products")
+                .delete()
+                .eq("id", prod.id);
+
+            if (error) {
+                alert("سبب الفشل في Supabase: " + error.message);
+                return;
+            }
+
             products.splice(idx, 1);
             saveState();
             renderAdminProducts();
@@ -1285,7 +1266,6 @@ function renderAdminProducts() {
     });
 }
 
-// تسجيل الحسابات وتسجيل الدخول وإدارة الحسابات
 registerForm.onsubmit = function(e) {
     e.preventDefault();
 
@@ -1339,7 +1319,6 @@ loginForm.onsubmit = function(e) {
     saveState();
     loginMessage.textContent = "";
 
-    // التوجيه التلقائي إلى لوحة التحكم عند الدخول بحساب المشرف
     if (currentUser.role === "admin") {
         showAdminPanel();
     } else {
@@ -1500,7 +1479,6 @@ function logout() {
     showLogin();
 }
 
-// بدء العرض بواجهة متجر ماتشلي ومزامنة المنتجات من Supabase
 showStore("all");
 </script>
 </body>
